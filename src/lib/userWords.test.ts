@@ -50,12 +50,14 @@ describe('normalizeUserWordInput', () => {
     expect(
       normalizeUserWordInput({
         word: '  resilient ',
+        ipa: ' /rɪˈzɪliənt/ ',
         partOfSpeech: 'adjective',
         meaning: ' Able to recover. ',
         examples: ['  She is resilient. ', '', '   '],
       }),
     ).toEqual({
       word: 'resilient',
+      ipa: '/rɪˈzɪliənt/',
       partOfSpeech: 'adjective',
       meaning: 'Able to recover.',
       examples: ['She is resilient.'],

@@ -16,6 +16,7 @@ export function mergeWords(builtInWords: Word[], userWords: Word[]): Word[] {
 export function normalizeUserWordInput(input: UserWordInput): UserWordInput {
   return {
     word: input.word.trim(),
+    ipa: input.ipa.trim(),
     partOfSpeech: input.partOfSpeech,
     meaning: input.meaning.trim(),
     examples: input.examples.map((example) => example.trim()).filter(Boolean),

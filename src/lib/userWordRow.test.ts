@@ -6,6 +6,7 @@ import { rowToUserWord, userWordToRow } from './userWordRow'
 
 const input: UserWordInput = {
   word: 'resilient',
+  ipa: '/rɪˈzɪliənt/',
   partOfSpeech: 'adjective',
   meaning: 'Able to recover quickly.',
   examples: ['She is resilient.'],
@@ -19,6 +20,7 @@ describe('user word rows', () => {
       user_id: 'user-1',
       id: 'u_1',
       word: 'resilient',
+      ipa: '/rɪˈzɪliənt/',
       part_of_speech: 'adjective',
       meaning: 'Able to recover quickly.',
       examples: ['She is resilient.'],
@@ -27,7 +29,7 @@ describe('user word rows', () => {
       id: 'u_1',
       source: 'user',
       word: 'resilient',
-      ipa: '',
+      ipa: '/rɪˈzɪliənt/',
       partOfSpeech: 'adjective',
       meaning: 'Able to recover quickly.',
       examples: ['She is resilient.'],

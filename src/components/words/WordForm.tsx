@@ -20,6 +20,7 @@ const toFormInput = (word?: Word): UserWordInput => {
   )
   return {
     word: word?.word ?? '',
+    ipa: word?.ipa ?? '',
     partOfSpeech: word?.partOfSpeech ?? 'noun',
     meaning: word?.meaning ?? '',
     examples,
@@ -77,6 +78,15 @@ export function WordForm({ word, onDone, onCancel }: WordFormProps) {
           maxLength={USER_WORD_LIMITS.wordLength}
           error={errors.word}
           autoFocus
+          autoComplete="off"
+        />
+        <TextField
+          label="IPA (optional)"
+          hint="US pronunciation in slashes, e.g. /taɪm/"
+          value={input.ipa}
+          onChange={(event) => setField('ipa', event.target.value)}
+          maxLength={USER_WORD_LIMITS.ipaLength}
+          error={errors.ipa}
           autoComplete="off"
         />
         <SelectField

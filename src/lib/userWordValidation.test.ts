@@ -6,6 +6,7 @@ import { validateUserWord } from './userWordValidation'
 
 const valid: UserWordInput = {
   word: 'resilient',
+  ipa: '',
   partOfSpeech: 'adjective',
   meaning: 'Able to recover quickly.',
   examples: ['She is resilient.'],
@@ -47,6 +48,15 @@ describe('validateUserWord', () => {
     const errors = validateUserWord({ ...valid, examples: ['a', 'b', 'c', 'd'] }, [])
 
     expect(errors.examples).toBeDefined()
+  })
+
+  it('accepts an IPA in slashes, or no IPA at all', () => {
+    expect(validateUserWord({ ...valid, ipa: '/taɪm/' }, []).ipa).toBeUndefined()
+    expect(validateUserWord({ ...valid, ipa: '' }, []).ipa).toBeUndefined()
+  })
+
+  it('requires the IPA to be wrapped in slashes', () => {
+    expect(validateUserWord({ ...valid, ipa: 'taɪm' }, []).ipa).toBeDefined()
   })
 
   it('limits the length of the word, meaning and examples', () => {

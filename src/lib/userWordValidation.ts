@@ -2,7 +2,7 @@ import { USER_WORD_LIMITS } from '@/constants'
 import type { UserWordInput, Word } from '@/types'
 
 /** A form field on the word form, named after its field in UserWordInput. */
-export type UserWordField = 'word' | 'meaning' | 'examples'
+export type UserWordField = 'word' | 'ipa' | 'meaning' | 'examples'
 
 export type UserWordErrors = Partial<Record<UserWordField, string>>
 
@@ -15,7 +15,7 @@ export function validateUserWord(
   userWords: Word[],
   editingId?: string,
 ): UserWordErrors {
-  const { wordLength, meaningLength, examples, exampleLength } = USER_WORD_LIMITS
+  const { wordLength, ipaLength, meaningLength, examples, exampleLength } = USER_WORD_LIMITS
   const errors: UserWordErrors = {}
 
   if (!input.word) errors.word = 'Enter the word.'
@@ -26,6 +26,11 @@ export function validateUserWord(
     )
   ) {
     errors.word = 'You already added this word.'
+  }
+
+  if (input.ipa.length > ipaLength) errors.ipa = `Use at most ${ipaLength} characters.`
+  else if (input.ipa && !/^\/.+\/$/.test(input.ipa)) {
+    errors.ipa = 'Wrap the pronunciation in slashes, e.g. /taɪm/.'
   }
 
   if (!input.meaning) errors.meaning = 'Enter the meaning.'
