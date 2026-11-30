@@ -22,12 +22,16 @@ function introductionOrder(a: Word, b: Word): number {
   return ownFirst(a) - ownFirst(b) || (a.rank ?? 0) - (b.rank ?? 0)
 }
 
-/** Works out what the user should study today: due reviews, then up to `newWordsPerDay` new words. */
+/**
+ * Works out what the user should study today: due reviews, then up to `newWordsPerDay` new words.
+ * New words come only from `activeWordIds` when given; reviews always come from every studied word.
+ */
 export function getDailyPlan(
   words: Word[],
   progress: ProgressMap,
   today: DateKey,
   newWordsPerDay: number,
+  activeWordIds?: ReadonlySet<string>,
 ): DailyPlan {
   const inOrder = [...words].sort(introductionOrder)
   const studied = inOrder.filter((word) => progress[word.id])
@@ -38,7 +42,9 @@ export function getDailyPlan(
 
   const newLearnedToday = studied.filter((word) => progress[word.id].learnedOn === today).length
   const remainingNew = Math.max(0, newWordsPerDay - newLearnedToday)
-  const newWords = inOrder.filter((word) => !progress[word.id]).slice(0, remainingNew)
+  const newWords = inOrder
+    .filter((word) => !progress[word.id] && (!activeWordIds || activeWordIds.has(word.id)))
+    .slice(0, remainingNew)
 
   return { reviews, newWords, newLearnedToday }
 }

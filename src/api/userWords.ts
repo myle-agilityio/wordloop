@@ -3,6 +3,7 @@ import type { UserWordInput, Word } from '@/types'
 
 const TABLE = 'user_words'
 const PROGRESS_TABLE = 'user_progress'
+const SET_ITEMS_TABLE = 'user_word_set_items'
 const DUPLICATE_KEY = '23505'
 
 /** Loads the signed-in user's own words, oldest first. Row-level security returns only their rows. */
@@ -35,10 +36,13 @@ export async function updateUserWord(
   return rowToUserWord(data as UserWordRow)
 }
 
-/** Deletes one of the user's words and its progress. Progress goes first, so a retry still finds the word. */
+/** Deletes one of the user's words, with its progress and set entries. Those go first, so a retry still finds the word. */
 export async function deleteUserWord(userId: string, id: string): Promise<void> {
   const progress = await neon.from(PROGRESS_TABLE).delete().eq('user_id', userId).eq('word_id', id)
   if (progress.error) throw new Error(`Could not delete the word: ${progress.error.message}`)
+
+  const setItems = await neon.from(SET_ITEMS_TABLE).delete().eq('user_id', userId).eq('word_id', id)
+  if (setItems.error) throw new Error(`Could not delete the word: ${setItems.error.message}`)
 
   const { error } = await neon.from(TABLE).delete().eq('id', id)
   if (error) throw new Error(`Could not delete the word: ${error.message}`)

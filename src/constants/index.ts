@@ -1,6 +1,7 @@
 export * from './app'
 export * from './ratings'
 export * from './routes'
+export * from './sets'
 export * from './srs'
 export * from './storage'
 export * from './theme'

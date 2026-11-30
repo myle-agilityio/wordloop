@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
 
-import { buildSessionQueue, getDailyPlan, previewDueOn, sendCardAgain, stopSpeaking } from '@/lib'
-import { useProgressStore, useSettingsStore } from '@/stores'
+import {
+  activeWordIds,
+  buildSessionQueue,
+  getDailyPlan,
+  previewDueOn,
+  sendCardAgain,
+  stopSpeaking,
+} from '@/lib'
+import { useProgressStore, useSettingsStore, useUserSetsStore } from '@/stores'
 import type { Rating, Word } from '@/types'
 import { formatDueLabel, todayKey } from '@/utils'
 
@@ -20,8 +27,15 @@ export function useStudySession(words: Word[]) {
 
   const [session] = useState(() => {
     const today = todayKey()
-    const { newWordsPerDay } = useSettingsStore.getState().settings
-    const plan = getDailyPlan(words, useProgressStore.getState().progress, today, newWordsPerDay)
+    const { newWordsPerDay, activeSetIds } = useSettingsStore.getState().settings
+    const active = activeWordIds(words, useUserSetsStore.getState().sets, activeSetIds)
+    const plan = getDailyPlan(
+      words,
+      useProgressStore.getState().progress,
+      today,
+      newWordsPerDay,
+      active,
+    )
     return { today, queue: buildSessionQueue(plan) }
   })
   const [queue, setQueue] = useState(session.queue)

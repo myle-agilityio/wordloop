@@ -12,4 +12,6 @@ export interface StudySettings {
   intervalMultiplier: Record<GrowingRating, number>
   /** No gap grows past this many days. */
   maxIntervalDays: number
+  /** Word sets the user is studying: built-in ids or the user's own set ids ("s_..."). */
+  activeSetIds: string[]
 }

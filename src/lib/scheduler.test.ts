@@ -115,6 +115,7 @@ describe('custom settings', () => {
     firstIntervalDays: { hard: 2, medium: 4, easy: 10 },
     intervalMultiplier: { medium: 2, easy: 3 },
     maxIntervalDays: 60,
+    activeSetIds: ['common-1000'],
   }
 
   it('uses the custom first intervals and multipliers', () => {

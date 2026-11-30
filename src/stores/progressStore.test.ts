@@ -176,6 +176,7 @@ describe('progressStore', () => {
         firstIntervalDays: { hard: 2, medium: 4, easy: 10 },
         intervalMultiplier: { medium: 1.5, easy: 2.5 },
         maxIntervalDays: 365,
+        activeSetIds: ['common-1000'],
       },
     })
     useProgressStore.getState().rateWord('time', 'easy', '2026-10-15')

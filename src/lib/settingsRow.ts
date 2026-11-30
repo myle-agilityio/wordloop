@@ -10,6 +10,7 @@ export interface UserSettingsRow {
   medium_multiplier: number
   easy_multiplier: number
   max_interval_days: number
+  active_set_ids: string[]
 }
 
 export function rowToSettings(row: UserSettingsRow): StudySettings {
@@ -26,6 +27,7 @@ export function rowToSettings(row: UserSettingsRow): StudySettings {
       easy: Number(row.easy_multiplier),
     },
     maxIntervalDays: row.max_interval_days,
+    activeSetIds: row.active_set_ids,
   }
 }
 
@@ -39,5 +41,6 @@ export function settingsToRow(userId: string, settings: StudySettings): UserSett
     medium_multiplier: settings.intervalMultiplier.medium,
     easy_multiplier: settings.intervalMultiplier.easy,
     max_interval_days: settings.maxIntervalDays,
+    active_set_ids: settings.activeSetIds,
   }
 }

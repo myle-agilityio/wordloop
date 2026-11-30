@@ -17,6 +17,7 @@ describe('settings rows', () => {
       medium_multiplier: 1.5,
       easy_multiplier: 2.5,
       max_interval_days: 365,
+      active_set_ids: ['common-1000'],
     })
     expect(rowToSettings(row)).toEqual(DEFAULT_SETTINGS)
   })
