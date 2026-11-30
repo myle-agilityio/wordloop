@@ -1,27 +1,34 @@
 import { useEffect, useState } from 'react'
 
 import { buildSessionQueue, getDailyPlan, previewDueOn, sendCardAgain, stopSpeaking } from '@/lib'
-import { useProgressStore, useSettingsStore } from '@/stores'
+import { getSetSettings, useProgressStore } from '@/stores'
 import type { Rating, Word } from '@/types'
 import { formatDueLabel, todayKey } from '@/utils'
+
+import { useSetSettings } from './useSetSettings'
 
 export type RatingTally = Record<Rating, number>
 
 const EMPTY_TALLY: RatingTally = { hard: 0, medium: 0, easy: 0 }
 
 /**
- * Runs one study session. The card queue is fixed when the session starts, so rating a card
+ * Runs one study session for a single set. `setWords` are the words of that set only, so reviews and
+ * new words both come from it. The card queue is fixed when the session starts, so rating a card
  * doesn't reshuffle the cards still to come; Again only adds a repeat to the end.
  */
-export function useStudySession(words: Word[]) {
+export function useStudySession(setId: string, setWords: Word[]) {
   const rateWord = useProgressStore((state) => state.rateWord)
   const progress = useProgressStore((state) => state.progress)
-  const settings = useSettingsStore((state) => state.settings)
+  const settings = useSetSettings(setId)
 
   const [session] = useState(() => {
     const today = todayKey()
-    const { newWordsPerDay } = useSettingsStore.getState().settings
-    const plan = getDailyPlan(words, useProgressStore.getState().progress, today, newWordsPerDay)
+    const plan = getDailyPlan(
+      setWords,
+      useProgressStore.getState().progress,
+      today,
+      getSetSettings(setId).newWordsPerDay,
+    )
     return { today, queue: buildSessionQueue(plan) }
   })
   const [queue, setQueue] = useState(session.queue)
@@ -53,7 +60,7 @@ export function useStudySession(words: Word[]) {
     if (!current || !isFlipped) return
 
     stopSpeaking()
-    rateWord(current.word.id, rating, today)
+    rateWord(current.word.id, rating, today, settings)
     setTally((prev) => ({ ...prev, [rating]: prev[rating] + 1 }))
     setIsFlipped(false)
     setIndex((i) => i + 1)

@@ -9,10 +9,9 @@ import {
   saveStudyDays,
 } from '@/api'
 import { scheduleReview } from '@/lib'
-import type { DateKey, ProgressMap, Rating } from '@/types'
+import { DEFAULT_SETTINGS } from '@/constants'
+import type { DateKey, ProgressMap, Rating, StudySettings } from '@/types'
 import { clearLegacyProgress, readLegacyProgress } from '@/utils'
-
-import { useSettingsStore } from './settingsStore'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -32,9 +31,12 @@ interface ProgressState {
   saveError: string | null
 
   loadForUser: (userId: string) => Promise<void>
-  rateWord: (wordId: string, rating: Rating, today: DateKey) => void
+  /** Schedules a rating with the settings of the set the word is studied in. */
+  rateWord: (wordId: string, rating: Rating, today: DateKey, settings?: StudySettings) => void
   retrySave: () => Promise<void>
   resetProgress: () => Promise<void>
+  /** Drops a word's progress locally, after the word was deleted. */
+  forgetWord: (wordId: string) => void
   clear: () => void
 }
 
@@ -78,11 +80,10 @@ export const useProgressStore = create<ProgressState>()((set, get) => ({
     }
   },
 
-  rateWord: (wordId, rating, today) => {
+  rateWord: (wordId, rating, today, settings = DEFAULT_SETTINGS) => {
     const { userId, progress, unsavedWordIds, studyDays, unsavedStudyDays } = get()
     if (!userId) return
 
-    const { settings } = useSettingsStore.getState()
     const card = scheduleReview(wordId, progress[wordId], rating, today, settings)
     const isNewStudyDay = !studyDays.includes(today)
     set({
@@ -137,6 +138,16 @@ export const useProgressStore = create<ProgressState>()((set, get) => ({
       studyDays: [],
       unsavedStudyDays: [],
       saveError: null,
+    })
+  },
+
+  forgetWord: (wordId) => {
+    const { progress, unsavedWordIds } = get()
+    const remaining = { ...progress }
+    delete remaining[wordId]
+    set({
+      progress: remaining,
+      unsavedWordIds: unsavedWordIds.filter((id) => id !== wordId),
     })
   },
 

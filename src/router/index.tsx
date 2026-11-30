@@ -6,9 +6,10 @@ import { NotFound, RouteError } from '@/components/layout/RouteError'
 import { ROUTES } from '@/constants'
 import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
-import { SettingsPage } from '@/pages/SettingsPage'
+import { SetDetailPage } from '@/pages/SetDetailPage'
+import { SetSettingsPage } from '@/pages/SetSettingsPage'
+import { SetsPage } from '@/pages/SetsPage'
 import { StudyPage } from '@/pages/StudyPage'
-import { WordsPage } from '@/pages/WordsPage'
 
 export const router = createBrowserRouter([
   {
@@ -20,9 +21,10 @@ export const router = createBrowserRouter([
         Component: RequireAuth,
         children: [
           { path: ROUTES.home, Component: HomePage },
-          { path: ROUTES.study, Component: StudyPage },
-          { path: ROUTES.words, Component: WordsPage },
-          { path: ROUTES.settings, Component: SettingsPage },
+          { path: ROUTES.sets, Component: SetsPage },
+          { path: `${ROUTES.sets}/:setId`, Component: SetDetailPage },
+          { path: `${ROUTES.sets}/:setId/settings`, Component: SetSettingsPage },
+          { path: `${ROUTES.sets}/:setId/study`, Component: StudyPage },
         ],
       },
       { path: '*', Component: NotFound },

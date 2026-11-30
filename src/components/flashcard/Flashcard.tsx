@@ -56,7 +56,8 @@ export function Flashcard({ word, kind, isRepeat, isFlipped, onFlip }: Flashcard
               <SpeakButton text={word.word} label={`Play pronunciation of ${word.word}`} />
             </span>
             <span className="text-sm text-slate-500 dark:text-slate-400">
-              {word.ipa} · <span className="italic">{word.partOfSpeech}</span>
+              {word.ipa && <>{word.ipa} · </>}
+              <span className="italic">{word.partOfSpeech}</span>
             </span>
           </span>
           <span className="flex items-center justify-center gap-2 text-xs text-slate-400">
@@ -92,19 +93,23 @@ export function Flashcard({ word, kind, isRepeat, isFlipped, onFlip }: Flashcard
           <span className="mt-4 block text-lg text-slate-800 dark:text-slate-200">
             {word.meaning}
           </span>
-          <span className="mt-6 block text-xs font-semibold tracking-wide text-slate-400 uppercase">
-            Examples
-          </span>
-          <span className="mt-2 flex flex-col gap-2">
-            {word.examples.map((example) => (
-              <span key={example} className="flex items-center gap-2">
-                <span className="flex-1 border-l-2 border-indigo-200 pl-3 text-slate-600 italic dark:border-indigo-500/50 dark:text-slate-300">
-                  {example}
-                </span>
-                <SpeakButton text={example} label={`Play example: ${example}`} />
+          {word.examples.length > 0 && (
+            <>
+              <span className="mt-6 block text-xs font-semibold tracking-wide text-slate-400 uppercase">
+                Examples
               </span>
-            ))}
-          </span>
+              <span className="mt-2 flex flex-col gap-2">
+                {word.examples.map((example) => (
+                  <span key={example} className="flex items-center gap-2">
+                    <span className="flex-1 border-l-2 border-indigo-200 pl-3 text-slate-600 italic dark:border-indigo-500/50 dark:text-slate-300">
+                      {example}
+                    </span>
+                    <SpeakButton text={example} label={`Play example: ${example}`} />
+                  </span>
+                ))}
+              </span>
+            </>
+          )}
         </span>
       </div>
     </div>

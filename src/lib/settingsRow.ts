@@ -1,8 +1,9 @@
 import type { StudySettings } from '@/types'
 
-/** A row of the `user_settings` table, as the Data API returns it. */
-export interface UserSettingsRow {
+/** A row of the `user_set_settings` table, as the Data API returns it. */
+export interface UserSetSettingsRow {
   user_id: string
+  set_id: string
   new_words_per_day: number
   hard_first_interval_days: number
   medium_first_interval_days: number
@@ -12,7 +13,7 @@ export interface UserSettingsRow {
   max_interval_days: number
 }
 
-export function rowToSettings(row: UserSettingsRow): StudySettings {
+export function rowToSettings(row: UserSetSettingsRow): StudySettings {
   return {
     newWordsPerDay: row.new_words_per_day,
     firstIntervalDays: {
@@ -29,9 +30,14 @@ export function rowToSettings(row: UserSettingsRow): StudySettings {
   }
 }
 
-export function settingsToRow(userId: string, settings: StudySettings): UserSettingsRow {
+export function settingsToRow(
+  userId: string,
+  setId: string,
+  settings: StudySettings,
+): UserSetSettingsRow {
   return {
     user_id: userId,
+    set_id: setId,
     new_words_per_day: settings.newWordsPerDay,
     hard_first_interval_days: settings.firstIntervalDays.hard,
     medium_first_interval_days: settings.firstIntervalDays.medium,

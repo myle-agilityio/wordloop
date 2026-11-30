@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-import { fetchSettings, saveSettings } from '@/api'
+import { fetchSetSettings, saveSetSettings } from '@/api'
 import { DEFAULT_SETTINGS } from '@/constants'
 import type { StudySettings } from '@/types'
 
@@ -9,26 +9,33 @@ import type { LoadStatus } from './progressStore'
 interface SettingsState {
   /** The user whose settings are loaded. */
   userId: string | null
-  settings: StudySettings
+  /** Each set's settings, keyed by set id. A set missing here uses the defaults. */
+  bySet: Record<string, StudySettings>
   status: LoadStatus
   loadError: string | null
 
   loadForUser: (userId: string) => Promise<void>
-  /** Saves the settings to the database, then uses them. Throws if the save fails. */
-  save: (settings: StudySettings) => Promise<void>
+  /** Saves one set's settings, then uses them. Throws if the save fails. */
+  save: (setId: string, settings: StudySettings) => Promise<void>
+  /** Drops a deleted set's settings, locally. */
+  forgetSet: (setId: string) => void
   clear: () => void
 }
 
 const initialState = {
   userId: null,
-  settings: DEFAULT_SETTINGS,
+  bySet: {} as Record<string, StudySettings>,
   status: 'idle' as LoadStatus,
   loadError: null,
 }
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-/** The signed-in user's review settings, saved in the database. */
+/** The settings a set is studied with: its own, or the defaults if it has none yet. */
+export const getSetSettings = (setId: string): StudySettings =>
+  useSettingsStore.getState().bySet[setId] ?? DEFAULT_SETTINGS
+
+/** The signed-in user's review settings, one set of settings per word set, saved in the database. */
 export const useSettingsStore = create<SettingsState>()((set, get) => ({
   ...initialState,
 
@@ -38,19 +45,25 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
 
     set({ ...initialState, userId, status: 'loading' })
     try {
-      const settings = await fetchSettings()
-      if (get().userId === userId) set({ settings, status: 'ready' })
+      const bySet = await fetchSetSettings()
+      if (get().userId === userId) set({ bySet, status: 'ready' })
     } catch (error) {
       if (get().userId === userId) set({ status: 'error', loadError: errorMessage(error) })
     }
   },
 
-  save: async (settings) => {
+  save: async (setId, settings) => {
     const { userId } = get()
     if (!userId) return
 
-    await saveSettings(userId, settings)
-    if (get().userId === userId) set({ settings })
+    await saveSetSettings(userId, setId, settings)
+    if (get().userId === userId) set({ bySet: { ...get().bySet, [setId]: settings } })
+  },
+
+  forgetSet: (setId) => {
+    const remaining = { ...get().bySet }
+    delete remaining[setId]
+    set({ bySet: remaining })
   },
 
   clear: () => set(initialState),

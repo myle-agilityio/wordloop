@@ -119,3 +119,22 @@ describe('sendCardAgain', () => {
     expect(index).toBe(current.length) // session complete
   })
 })
+
+describe('getDailyPlan with user words', () => {
+  const ownWord = (id: string): Word => ({
+    id,
+    source: 'user',
+    word: id,
+    ipa: '',
+    partOfSpeech: 'noun',
+    meaning: '',
+    examples: [],
+  })
+
+  it('introduces the user words first, in the order they were added', () => {
+    const merged = [...words, ownWord('u_a'), ownWord('u_b')]
+    const plan = getDailyPlan(merged, {}, today, 3)
+
+    expect(plan.newWords.map((w) => w.id)).toEqual(['u_a', 'u_b', 'w1'])
+  })
+})
