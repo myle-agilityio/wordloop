@@ -1,17 +1,16 @@
-import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import { SetForm } from '@/components/sets/SetForm'
-import { SettingsForm } from '@/components/settings/SettingsForm'
 import { Button, buttonClasses, Card } from '@/components/ui'
 import { WordFilters, type WordFilter } from '@/components/words/WordFilters'
 import { WordForm } from '@/components/words/WordForm'
 import { WordList } from '@/components/words/WordList'
 import { BUILT_IN_SETS, ROUTES } from '@/constants'
-import { useSetSettings, useWords } from '@/hooks'
+import { useWords } from '@/hooks'
 import { getWordStatus, wordIdsOfSet } from '@/lib'
-import { useProgressStore, useSettingsStore, useUserSetsStore, useUserWordsStore } from '@/stores'
+import { useProgressStore, useUserSetsStore, useUserWordsStore } from '@/stores'
 import type { Word } from '@/types'
 import { todayKey } from '@/utils'
 
@@ -26,8 +25,6 @@ export function SetDetailPage() {
   const userSets = useUserSetsStore((state) => state.sets)
   const removeSet = useUserSetsStore((state) => state.remove)
   const removeWord = useUserWordsStore((state) => state.remove)
-  const saveSettings = useSettingsStore((state) => state.save)
-  const settings = useSetSettings(setId)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<WordFilter>('all')
   const [editor, setEditor] = useState<Editor | null>(null)
@@ -132,6 +129,13 @@ export function SetDetailPage() {
             </p>
           </div>
           <div className="flex items-center gap-1">
+            <Link
+              to={`${ROUTES.sets}/${setId}/settings`}
+              className={buttonClasses('ghost', 'sm')}
+              aria-label={`Settings for ${name}`}
+            >
+              <Ellipsis className="size-4" aria-hidden />
+            </Link>
             {userSet && (
               <>
                 <Button
@@ -161,17 +165,6 @@ export function SetDetailPage() {
           Start studying
         </Link>
       </div>
-
-      <details className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800">
-        <summary className="cursor-pointer text-lg font-semibold">Settings for this set</summary>
-        <div className="mt-6">
-          <SettingsForm
-            key={setId}
-            settings={settings}
-            onSave={(next) => saveSettings(setId, next)}
-          />
-        </div>
-      </details>
 
       {actionError && (
         <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">
