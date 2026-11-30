@@ -87,7 +87,7 @@ db/migrations/          # SQL to run once in the Neon SQL Editor
 ### First-time setup
 
 1. Copy `.env.example` to `.env` and fill in the Neon Auth URL and Data API URL from the Neon console.
-2. In the Neon console, open the SQL Editor and run [`db/migrations/001_user_progress.sql`](db/migrations/001_user_progress.sql). It creates the `user_progress` table and the rule that each user can only see their own rows. Then run [`db/migrations/002_study_days.sql`](db/migrations/002_study_days.sql), which adds the `study_days` table used for the streak, and [`db/migrations/003_user_settings.sql`](db/migrations/003_user_settings.sql), which adds the `user_settings` table for each user's review settings.
+2. In the Neon console, open the SQL Editor and run [`db/migrations/001_user_progress.sql`](db/migrations/001_user_progress.sql). It creates the `user_progress` table and the rule that each user can only see their own rows. Then run [`db/migrations/002_study_days.sql`](db/migrations/002_study_days.sql), which adds the `study_days` table used for the streak, and [`db/migrations/003_user_settings.sql`](db/migrations/003_user_settings.sql), which adds the `user_settings` table for each user's review settings. Then run [`db/migrations/004_user_words.sql`](db/migrations/004_user_words.sql), which adds the `user_words` table for the words each user adds.
 3. In the Neon console, open **Data API** and click **Refresh schema cache**. Do this after every change to the database tables.
 
 ### Scripts

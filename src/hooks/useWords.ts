@@ -1,9 +1,13 @@
-import { use } from 'react'
+import { use, useMemo } from 'react'
 
 import { getWords } from '@/api'
+import { mergeWords } from '@/lib'
+import { useUserWordsStore } from '@/stores'
 import type { Word } from '@/types'
 
-/** Returns the word list. Suspends until it has loaded, so render inside a <Suspense> boundary. */
+/** Built-in words, then the user's own. Suspends until the built-in list loads; render inside <Suspense>. */
 export function useWords(): Word[] {
-  return use(getWords())
+  const builtInWords = use(getWords())
+  const userWords = useUserWordsStore((state) => state.words)
+  return useMemo(() => mergeWords(builtInWords, userWords), [builtInWords, userWords])
 }

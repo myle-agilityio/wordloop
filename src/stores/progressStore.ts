@@ -35,6 +35,8 @@ interface ProgressState {
   rateWord: (wordId: string, rating: Rating, today: DateKey) => void
   retrySave: () => Promise<void>
   resetProgress: () => Promise<void>
+  /** Drops a word's progress locally, after the word was deleted. */
+  forgetWord: (wordId: string) => void
   clear: () => void
 }
 
@@ -137,6 +139,16 @@ export const useProgressStore = create<ProgressState>()((set, get) => ({
       studyDays: [],
       unsavedStudyDays: [],
       saveError: null,
+    })
+  },
+
+  forgetWord: (wordId) => {
+    const { progress, unsavedWordIds } = get()
+    const remaining = { ...progress }
+    delete remaining[wordId]
+    set({
+      progress: remaining,
+      unsavedWordIds: unsavedWordIds.filter((id) => id !== wordId),
     })
   },
 
