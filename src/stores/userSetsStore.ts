@@ -1,6 +1,12 @@
 import { create } from 'zustand'
 
-import { createUserWordSet, deleteUserWordSet, fetchUserWordSets, updateUserWordSet } from '@/api'
+import {
+  createUserWordSet,
+  deleteSetSettings,
+  deleteUserWordSet,
+  fetchUserWordSets,
+  updateUserWordSet,
+} from '@/api'
 import type { UserWordSet, UserWordSetInput } from '@/types'
 
 import { useProgressStore, type LoadStatus } from './progressStore'
@@ -20,7 +26,7 @@ interface UserSetsState {
   create: (input: UserWordSetInput) => Promise<void>
   /** Renames a set or changes its description. Throws if the save fails. */
   update: (id: string, input: UserWordSetInput) => Promise<void>
-  /** Deletes a set, its words and their progress, and stops studying it. Throws if the delete fails. */
+  /** Deletes a set, its words, their progress and its settings. Throws if the delete fails. */
   remove: (id: string) => Promise<void>
   /** Records a word that was just saved in a set. Used after the word is created. */
   attachWord: (setId: string, wordId: string) => void
@@ -83,6 +89,7 @@ export const useUserSetsStore = create<UserSetsState>()((set, get) => ({
 
     const wordIds = sets.find((existing) => existing.id === id)?.wordIds ?? []
     await deleteUserWordSet(userId, id, wordIds)
+    await deleteSetSettings(userId, id)
     if (get().userId !== userId) return
 
     set({ sets: get().sets.filter((existing) => existing.id !== id) })
@@ -90,15 +97,7 @@ export const useUserSetsStore = create<UserSetsState>()((set, get) => ({
       words: state.words.filter((word) => !wordIds.includes(word.id)),
     }))
     for (const wordId of wordIds) useProgressStore.getState().forgetWord(wordId)
-
-    // A deleted set can't be studied, so stop studying it too.
-    const settings = useSettingsStore.getState()
-    if (settings.settings.activeSetIds.includes(id)) {
-      await settings.save({
-        ...settings.settings,
-        activeSetIds: settings.settings.activeSetIds.filter((setId) => setId !== id),
-      })
-    }
+    useSettingsStore.getState().forgetSet(id)
   },
 
   attachWord: (setId, wordId) => {

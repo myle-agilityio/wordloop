@@ -1,8 +1,9 @@
 import type { StudySettings } from '@/types'
 
-/** A row of the `user_settings` table, as the Data API returns it. */
-export interface UserSettingsRow {
+/** A row of the `user_set_settings` table, as the Data API returns it. */
+export interface UserSetSettingsRow {
   user_id: string
+  set_id: string
   new_words_per_day: number
   hard_first_interval_days: number
   medium_first_interval_days: number
@@ -10,10 +11,9 @@ export interface UserSettingsRow {
   medium_multiplier: number
   easy_multiplier: number
   max_interval_days: number
-  active_set_ids: string[]
 }
 
-export function rowToSettings(row: UserSettingsRow): StudySettings {
+export function rowToSettings(row: UserSetSettingsRow): StudySettings {
   return {
     newWordsPerDay: row.new_words_per_day,
     firstIntervalDays: {
@@ -27,13 +27,17 @@ export function rowToSettings(row: UserSettingsRow): StudySettings {
       easy: Number(row.easy_multiplier),
     },
     maxIntervalDays: row.max_interval_days,
-    activeSetIds: row.active_set_ids,
   }
 }
 
-export function settingsToRow(userId: string, settings: StudySettings): UserSettingsRow {
+export function settingsToRow(
+  userId: string,
+  setId: string,
+  settings: StudySettings,
+): UserSetSettingsRow {
   return {
     user_id: userId,
+    set_id: setId,
     new_words_per_day: settings.newWordsPerDay,
     hard_first_interval_days: settings.firstIntervalDays.hard,
     medium_first_interval_days: settings.firstIntervalDays.medium,
@@ -41,6 +45,5 @@ export function settingsToRow(userId: string, settings: StudySettings): UserSett
     medium_multiplier: settings.intervalMultiplier.medium,
     easy_multiplier: settings.intervalMultiplier.easy,
     max_interval_days: settings.maxIntervalDays,
-    active_set_ids: settings.activeSetIds,
   }
 }

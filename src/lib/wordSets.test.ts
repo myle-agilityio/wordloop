@@ -4,7 +4,6 @@ import { COMMON_SET_ID } from '@/constants'
 import type { UserWordSet, Word } from '@/types'
 
 import {
-  activeWordIds,
   createUserWordSetId,
   normalizeUserWordSetInput,
   validateUserWordSet,
@@ -48,18 +47,6 @@ describe('wordIdsOfSet', () => {
 
   it('is empty for an unknown set', () => {
     expect(wordIdsOfSet('s_missing', words, userSets)).toEqual([])
-  })
-})
-
-describe('activeWordIds', () => {
-  it('combines the words of every active set, without repeats', () => {
-    const active = activeWordIds(words, userSets, [COMMON_SET_ID, 's_1'])
-
-    expect([...active].sort()).toEqual(['person', 'time', 'u_1'])
-  })
-
-  it('is empty when no set is active', () => {
-    expect(activeWordIds(words, userSets, []).size).toBe(0)
   })
 })
 

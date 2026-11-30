@@ -8,7 +8,6 @@ import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
 import { SetDetailPage } from '@/pages/SetDetailPage'
 import { SetsPage } from '@/pages/SetsPage'
-import { SettingsPage } from '@/pages/SettingsPage'
 import { StudyPage } from '@/pages/StudyPage'
 
 export const router = createBrowserRouter([
@@ -21,10 +20,9 @@ export const router = createBrowserRouter([
         Component: RequireAuth,
         children: [
           { path: ROUTES.home, Component: HomePage },
-          { path: ROUTES.study, Component: StudyPage },
           { path: ROUTES.sets, Component: SetsPage },
           { path: `${ROUTES.sets}/:setId`, Component: SetDetailPage },
-          { path: ROUTES.settings, Component: SettingsPage },
+          { path: `${ROUTES.sets}/:setId/study`, Component: StudyPage },
         ],
       },
       { path: '*', Component: NotFound },

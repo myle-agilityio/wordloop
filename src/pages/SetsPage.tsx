@@ -7,36 +7,13 @@ import { Button, Card } from '@/components/ui'
 import { BUILT_IN_SETS, ROUTES } from '@/constants'
 import { useWords } from '@/hooks'
 import { wordIdsOfSet } from '@/lib'
-import { useProgressStore, useSettingsStore, useUserSetsStore } from '@/stores'
+import { useProgressStore, useUserSetsStore } from '@/stores'
 
 export function SetsPage() {
   const words = useWords()
   const progress = useProgressStore((state) => state.progress)
-  const activeSetIds = useSettingsStore((state) => state.settings.activeSetIds)
-  const saveSettings = useSettingsStore((state) => state.save)
   const userSets = useUserSetsStore((state) => state.sets)
   const [isCreating, setIsCreating] = useState(false)
-  const [toggleError, setToggleError] = useState<string | null>(null)
-  const [isToggling, setIsToggling] = useState(false)
-
-  // Switches a set between studying and not studying, and saves the change.
-  const toggleSet = async (setId: string) => {
-    const { settings } = useSettingsStore.getState()
-    const isActive = settings.activeSetIds.includes(setId)
-    const next = isActive
-      ? settings.activeSetIds.filter((id) => id !== setId)
-      : [...settings.activeSetIds, setId]
-
-    setIsToggling(true)
-    setToggleError(null)
-    try {
-      await saveSettings({ ...settings, activeSetIds: next })
-    } catch (error) {
-      setToggleError(error instanceof Error ? error.message : String(error))
-    } finally {
-      setIsToggling(false)
-    }
-  }
 
   // Counts for one set: how many words it has and how many the user has learned.
   const countsFor = (setId: string) => {
@@ -49,16 +26,10 @@ export function SetsPage() {
       <header>
         <h1 className="text-3xl font-bold tracking-tight">Word sets</h1>
         <p className="mt-1 text-slate-600 dark:text-slate-400">
-          Each of your words belongs to one set. New words come only from the sets you are studying.
-          Reviews keep coming from every word you have learned.
+          Each set has its own study settings. Open a set to study it, change its settings, or
+          manage its words.
         </p>
       </header>
-
-      {toggleError && (
-        <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">
-          {toggleError}
-        </p>
-      )}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400">
@@ -73,9 +44,6 @@ export function SetsPage() {
                 name={set.name}
                 description={set.description}
                 {...countsFor(set.id)}
-                isActive={activeSetIds.includes(set.id)}
-                disabled={isToggling}
-                onToggle={() => toggleSet(set.id)}
               />
             ))}
           </ul>
@@ -118,9 +86,6 @@ export function SetsPage() {
                   name={set.name}
                   description={set.description}
                   {...countsFor(set.id)}
-                  isActive={activeSetIds.includes(set.id)}
-                  disabled={isToggling}
-                  onToggle={() => toggleSet(set.id)}
                 />
               ))}
             </ul>

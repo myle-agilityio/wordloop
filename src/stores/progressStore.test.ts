@@ -16,7 +16,6 @@ import { deleteAllStudyDays, saveProgress, saveStudyDays } from '@/api'
 import { getStudyStreak, speak, stopSpeaking } from '@/lib'
 
 import { useProgressStore } from './progressStore'
-import { useSettingsStore } from './settingsStore'
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -169,19 +168,15 @@ describe('progressStore', () => {
     expect(saveStudyDays).not.toHaveBeenCalled()
   })
 
-  it('schedules ratings with the user’s settings', () => {
-    useSettingsStore.setState({
-      settings: {
-        newWordsPerDay: 5,
-        firstIntervalDays: { hard: 2, medium: 4, easy: 10 },
-        intervalMultiplier: { medium: 1.5, easy: 2.5 },
-        maxIntervalDays: 365,
-        activeSetIds: ['common-1000'],
-      },
-    })
-    useProgressStore.getState().rateWord('time', 'easy', '2026-10-15')
+  it('schedules ratings with the settings of the set they are studied in', () => {
+    const settings = {
+      newWordsPerDay: 5,
+      firstIntervalDays: { hard: 2, medium: 4, easy: 10 },
+      intervalMultiplier: { medium: 1.5, easy: 2.5 },
+      maxIntervalDays: 365,
+    }
+    useProgressStore.getState().rateWord('time', 'easy', '2026-10-15', settings)
 
     expect(useProgressStore.getState().progress.time.dueOn).toBe('2026-10-25')
-    useSettingsStore.getState().clear()
   })
 })

@@ -138,18 +138,3 @@ describe('getDailyPlan with user words', () => {
     expect(plan.newWords.map((w) => w.id)).toEqual(['u_a', 'u_b', 'w1'])
   })
 })
-
-describe('getDailyPlan with active sets', () => {
-  it('offers new words only from the active set', () => {
-    const plan = getDailyPlan(words, {}, today, 3, new Set(['w5', 'w6']))
-
-    expect(plan.newWords.map((w) => w.id)).toEqual(['w5', 'w6'])
-  })
-
-  it('still reviews words from a set that is no longer active', () => {
-    const progress = { w1: makeProgress('w1', { dueOn: '2026-10-14' }) }
-    const plan = getDailyPlan(words, progress, today, 5, new Set(['w5']))
-
-    expect(plan.reviews.map((w) => w.id)).toEqual(['w1'])
-  })
-})

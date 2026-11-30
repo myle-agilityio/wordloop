@@ -2,14 +2,14 @@ import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useDeferredValue, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
-import { ActiveSetToggle } from '@/components/sets/ActiveSetToggle'
 import { SetForm } from '@/components/sets/SetForm'
-import { Button, Card } from '@/components/ui'
+import { SettingsForm } from '@/components/settings/SettingsForm'
+import { Button, buttonClasses, Card } from '@/components/ui'
 import { WordFilters, type WordFilter } from '@/components/words/WordFilters'
 import { WordForm } from '@/components/words/WordForm'
 import { WordList } from '@/components/words/WordList'
 import { BUILT_IN_SETS, ROUTES } from '@/constants'
-import { useWords } from '@/hooks'
+import { useSetSettings, useWords } from '@/hooks'
 import { getWordStatus, wordIdsOfSet } from '@/lib'
 import { useProgressStore, useSettingsStore, useUserSetsStore, useUserWordsStore } from '@/stores'
 import type { Word } from '@/types'
@@ -26,14 +26,13 @@ export function SetDetailPage() {
   const userSets = useUserSetsStore((state) => state.sets)
   const removeSet = useUserSetsStore((state) => state.remove)
   const removeWord = useUserWordsStore((state) => state.remove)
-  const activeSetIds = useSettingsStore((state) => state.settings.activeSetIds)
   const saveSettings = useSettingsStore((state) => state.save)
+  const settings = useSetSettings(setId)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<WordFilter>('all')
   const [editor, setEditor] = useState<Editor | null>(null)
   const [isRenaming, setIsRenaming] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [isToggling, setIsToggling] = useState(false)
   const deferredQuery = useDeferredValue(query)
   const today = todayKey()
 
@@ -78,25 +77,7 @@ export function SetDetailPage() {
 
   const name = builtIn?.name ?? userSet?.name ?? ''
   const description = builtIn?.description ?? userSet?.description ?? ''
-  const isActive = activeSetIds.includes(setId)
   const learnedCount = setWords.filter((word) => progress[word.id]).length
-
-  const toggleStudying = async () => {
-    const { settings } = useSettingsStore.getState()
-    const next = settings.activeSetIds.includes(setId)
-      ? settings.activeSetIds.filter((id) => id !== setId)
-      : [...settings.activeSetIds, setId]
-
-    setIsToggling(true)
-    setActionError(null)
-    try {
-      await saveSettings({ ...settings, activeSetIds: next })
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : String(error))
-    } finally {
-      setIsToggling(false)
-    }
-  }
 
   // Deleting a set deletes its words too, so the user is told how many.
   const handleDeleteSet = async () => {
@@ -151,12 +132,6 @@ export function SetDetailPage() {
             </p>
           </div>
           <div className="flex items-center gap-1">
-            <ActiveSetToggle
-              active={isActive}
-              disabled={isToggling}
-              setName={name}
-              onToggle={toggleStudying}
-            />
             {userSet && (
               <>
                 <Button
@@ -180,6 +155,23 @@ export function SetDetailPage() {
           </div>
         </header>
       )}
+
+      <div>
+        <Link to={`${ROUTES.sets}/${setId}/study`} className={buttonClasses('primary', 'lg')}>
+          Start studying
+        </Link>
+      </div>
+
+      <details className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70 dark:bg-slate-900 dark:ring-slate-800">
+        <summary className="cursor-pointer text-lg font-semibold">Settings for this set</summary>
+        <div className="mt-6">
+          <SettingsForm
+            key={setId}
+            settings={settings}
+            onSave={(next) => saveSettings(setId, next)}
+          />
+        </div>
+      </details>
 
       {actionError && (
         <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">

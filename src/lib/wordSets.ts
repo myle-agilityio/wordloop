@@ -21,15 +21,6 @@ export function wordIdsOfSet(setId: string, words: Word[], userSets: UserWordSet
   return userSets.find((set) => set.id === setId)?.wordIds ?? []
 }
 
-/** Every word id the user can study right now: the words of each active set. */
-export function activeWordIds(
-  words: Word[],
-  userSets: UserWordSet[],
-  activeSetIds: string[],
-): Set<string> {
-  return new Set(activeSetIds.flatMap((setId) => wordIdsOfSet(setId, words, userSets)))
-}
-
 /** Trims the name and description before validating and saving. */
 export function normalizeUserWordSetInput(input: UserWordSetInput): UserWordSetInput {
   return { name: input.name.trim(), description: input.description.trim() }
