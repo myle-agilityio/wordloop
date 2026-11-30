@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 
 import { signOut } from '@/api'
 import { ROUTES } from '@/constants'
-import { useProgressStore, useSettingsStore } from '@/stores'
+import { useProgressStore, useSettingsStore, useUserWordsStore } from '@/stores'
 
 interface UserMenuProps {
   name: string
@@ -14,11 +14,13 @@ export function UserMenu({ name, email }: UserMenuProps) {
   const navigate = useNavigate()
   const clearProgress = useProgressStore((state) => state.clear)
   const clearSettings = useSettingsStore((state) => state.clear)
+  const clearUserWords = useUserWordsStore((state) => state.clear)
 
   const handleSignOut = async () => {
     await signOut()
     clearProgress()
     clearSettings()
+    clearUserWords()
     navigate(ROUTES.login, { replace: true })
   }
 

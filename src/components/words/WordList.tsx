@@ -8,13 +8,15 @@ import { WordRow } from './WordRow'
 
 interface WordListProps {
   rows: { word: Word; status: WordStatus }[]
+  onEdit: (word: Word) => void
+  onDelete: (word: Word) => void
 }
 
 // A row with a two-line word and meaning; real heights are measured after render
 const ESTIMATED_ROW_HEIGHT = 73
 
 /** Renders only the rows near the viewport, so the page stays fast with thousands of words. */
-export function WordList({ rows }: WordListProps) {
+export function WordList({ rows, onEdit, onDelete }: WordListProps) {
   const listRef = useRef<HTMLUListElement>(null)
   const [scrollMargin, setScrollMargin] = useState(0)
 
@@ -48,6 +50,8 @@ export function WordList({ rows }: WordListProps) {
             data-index={item.index}
             word={word}
             status={status}
+            onEdit={() => onEdit(word)}
+            onDelete={() => onDelete(word)}
             className="absolute top-0 left-0 w-full"
             style={{ transform: `translateY(${item.start - scrollMargin}px)` }}
             hasDivider={item.index > 0}

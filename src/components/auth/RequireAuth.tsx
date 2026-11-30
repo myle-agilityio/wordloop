@@ -6,9 +6,9 @@ import { PageLoader } from '@/components/layout/PageLoader'
 import { Button, Card } from '@/components/ui'
 import { ROUTES } from '@/constants'
 import { useAuth } from '@/hooks'
-import { useProgressStore, useSettingsStore } from '@/stores'
+import { useProgressStore, useSettingsStore, useUserWordsStore } from '@/stores'
 
-/** Shows its child routes only to signed-in users, after their progress and settings have loaded. */
+/** Shows its child routes only to signed-in users, after their progress, settings and own words have loaded. */
 export function RequireAuth() {
   const { user, isPending } = useAuth()
   const location = useLocation()
@@ -21,14 +21,19 @@ export function RequireAuth() {
   const settingsStatus = useSettingsStore((state) => state.status)
   const settingsLoadError = useSettingsStore((state) => state.loadError)
   const loadSettingsForUser = useSettingsStore((state) => state.loadForUser)
+  const wordsUserId = useUserWordsStore((state) => state.userId)
+  const wordsStatus = useUserWordsStore((state) => state.status)
+  const wordsLoadError = useUserWordsStore((state) => state.loadError)
+  const loadWordsForUser = useUserWordsStore((state) => state.loadForUser)
 
-  // Both skip the request when that user's data is already loaded or loading.
+  // Each skips the request when that user's data is already loaded or loading.
   const load = useCallback(
     (id: string) => {
       void loadForUser(id)
       void loadSettingsForUser(id)
+      void loadWordsForUser(id)
     },
-    [loadForUser, loadSettingsForUser],
+    [loadForUser, loadSettingsForUser, loadWordsForUser],
   )
 
   useEffect(() => {
@@ -38,15 +43,15 @@ export function RequireAuth() {
   if (isPending) return <PageLoader />
   if (!userId) return <Navigate to={ROUTES.login} replace state={{ from: location.pathname }} />
 
-  if (status === 'error' || settingsStatus === 'error') {
+  if (status === 'error' || settingsStatus === 'error' || wordsStatus === 'error') {
+    const failed =
+      status === 'error' ? 'progress' : settingsStatus === 'error' ? 'settings' : 'words'
     return (
       <Card className="text-center">
         <TriangleAlert className="mx-auto size-10 text-amber-500" aria-hidden />
-        <h1 className="mt-4 text-lg font-semibold">
-          Couldn&apos;t load your {status === 'error' ? 'progress' : 'settings'}
-        </h1>
+        <h1 className="mt-4 text-lg font-semibold">Couldn&apos;t load your {failed}</h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          {loadError ?? settingsLoadError}
+          {loadError ?? settingsLoadError ?? wordsLoadError}
         </p>
         <Button className="mt-6" onClick={() => load(userId)}>
           Try again
@@ -59,7 +64,9 @@ export function RequireAuth() {
     status === 'ready' &&
     loadedUserId === userId &&
     settingsStatus === 'ready' &&
-    settingsUserId === userId
+    settingsUserId === userId &&
+    wordsStatus === 'ready' &&
+    wordsUserId === userId
   if (!isLoaded) return <PageLoader />
 
   return <Outlet />
