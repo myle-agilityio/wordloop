@@ -174,7 +174,7 @@ export function SetDetailPage() {
 
       {userSet && !editor && (
         <div>
-          <Button onClick={() => setEditor({ mode: 'add' })}>
+          <Button variant="secondary" onClick={() => setEditor({ mode: 'add' })}>
             <Plus className="size-4" aria-hidden />
             Add word
           </Button>
