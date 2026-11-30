@@ -22,7 +22,7 @@ function introductionOrder(a: Word, b: Word): number {
   return ownFirst(a) - ownFirst(b) || (a.rank ?? 0) - (b.rank ?? 0)
 }
 
-/** Works out what the user should study today: due reviews, then up to `newWordsPerDay` new words. */
+/** Works out what to study from `words`: due reviews, then up to `newWordsPerDay` new words. */
 export function getDailyPlan(
   words: Word[],
   progress: ProgressMap,

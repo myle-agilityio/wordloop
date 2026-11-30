@@ -1,29 +1,18 @@
 import { USER_WORD_LIMITS } from '@/constants'
-import type { UserWordInput, Word } from '@/types'
+import type { UserWordInput } from '@/types'
 
 /** A form field on the word form, named after its field in UserWordInput. */
 export type UserWordField = 'word' | 'ipa' | 'meaning' | 'examples'
 
 export type UserWordErrors = Partial<Record<UserWordField, string>>
 
-/** Checks a normalized word; empty when it can be saved. `editingId` skips the word being edited. */
-export function validateUserWord(
-  input: UserWordInput,
-  userWords: Word[],
-  editingId?: string,
-): UserWordErrors {
+/** Checks a normalized word; empty when it can be saved. The same word may appear in several sets. */
+export function validateUserWord(input: UserWordInput): UserWordErrors {
   const { wordLength, ipaLength, meaningLength, examples, exampleLength } = USER_WORD_LIMITS
   const errors: UserWordErrors = {}
 
   if (!input.word) errors.word = 'Enter the word.'
   else if (input.word.length > wordLength) errors.word = `Use at most ${wordLength} characters.`
-  else if (
-    userWords.some(
-      (word) => word.id !== editingId && word.word.toLowerCase() === input.word.toLowerCase(),
-    )
-  ) {
-    errors.word = 'You already added this word.'
-  }
 
   if (input.ipa.length > ipaLength) errors.ipa = `Use at most ${ipaLength} characters.`
   else if (input.ipa && !/^\/.+\/$/.test(input.ipa)) {

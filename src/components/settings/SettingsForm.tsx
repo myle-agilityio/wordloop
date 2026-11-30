@@ -1,15 +1,22 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 
-import { IntervalPreview } from '@/components/settings/IntervalPreview'
-import { SettingsSection } from '@/components/settings/SettingsSection'
 import { Button, TextField } from '@/components/ui'
 import { DEFAULT_SETTINGS, RATING_OPTIONS, SETTINGS_LIMITS } from '@/constants'
 import { validateSettings } from '@/lib'
-import { useSettingsStore } from '@/stores'
 import type { GrowingRating, StudySettings } from '@/types'
+
+import { IntervalPreview } from './IntervalPreview'
+import { SettingsSection } from './SettingsSection'
 
 type SaveState =
   { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved' } | { kind: 'error'; message: string }
+
+interface SettingsFormProps {
+  /** The set's saved settings. */
+  settings: StudySettings
+  /** Saves the settings for this set. Throws if the save fails. */
+  onSave: (settings: StudySettings) => Promise<void>
+}
 
 const GROWING_RATINGS = RATING_OPTIONS.filter(
   (option): option is (typeof RATING_OPTIONS)[number] & { value: GrowingRating } =>
@@ -22,9 +29,8 @@ const inputValue = (value: number) => (Number.isNaN(value) ? '' : value)
 const isSameSettings = (a: StudySettings, b: StudySettings) =>
   JSON.stringify(a) === JSON.stringify(b)
 
-export function SettingsPage() {
-  const saved = useSettingsStore((state) => state.settings)
-  const save = useSettingsStore((state) => state.save)
+/** Review settings for one set: the daily limit, the first gaps and how they grow. */
+export function SettingsForm({ settings: saved, onSave }: SettingsFormProps) {
   const [draft, setDraft] = useState(saved)
   const [saveState, setSaveState] = useState<SaveState>({ kind: 'idle' })
 
@@ -37,18 +43,18 @@ export function SettingsPage() {
     setSaveState({ kind: 'idle' })
   }
 
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!isValid || !isChanged) return
 
     setSaveState({ kind: 'saving' })
     try {
-      await save(draft)
+      await onSave(draft)
       setSaveState({ kind: 'saved' })
     } catch (error) {
       setSaveState({
         kind: 'error',
-        message: error instanceof Error ? error.message : 'Could not save your settings.',
+        message: error instanceof Error ? error.message : 'Could not save these settings.',
       })
     }
   }
@@ -57,15 +63,10 @@ export function SettingsPage() {
 
   return (
     <form className="flex flex-col gap-6" onSubmit={handleSubmit} noValidate>
-      <header>
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="mt-1 text-slate-600 dark:text-slate-400">
-          Choose how many new words you learn and how often words come back. Changes apply from your
-          next rating; words already scheduled keep their dates.
-        </p>
-      </header>
-
-      <SettingsSection title="Daily limit" description="New words added to each day's study.">
+      <SettingsSection
+        title="Daily limit"
+        description="New words from this set added to each day's study."
+      >
         <div className="max-w-48">
           <TextField
             label="New words per day"
@@ -80,7 +81,7 @@ export function SettingsPage() {
               update((settings) => ({ ...settings, newWordsPerDay: value }))
             }}
             error={errors.newWordsPerDay}
-            hint="0 turns new words off."
+            hint="0 turns new words off for this set."
           />
         </div>
       </SettingsSection>

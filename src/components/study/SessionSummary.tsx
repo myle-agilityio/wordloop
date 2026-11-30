@@ -53,8 +53,8 @@ export function SessionSummary({ wordCount, tally, againCount }: SessionSummaryP
         <Link to={ROUTES.home} className={buttonClasses('primary', 'md')}>
           Back to today
         </Link>
-        <Link to={ROUTES.words} className={buttonClasses('secondary', 'md')}>
-          See all words
+        <Link to={ROUTES.sets} className={buttonClasses('secondary', 'md')}>
+          See word sets
         </Link>
       </div>
     </Card>

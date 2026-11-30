@@ -4,6 +4,7 @@ import { createUserWord, deleteUserWord, fetchUserWords, updateUserWord } from '
 import type { UserWordInput, Word } from '@/types'
 
 import { useProgressStore, type LoadStatus } from './progressStore'
+import { useUserSetsStore } from './userSetsStore'
 
 interface UserWordsState {
   /** The user whose words are loaded. */
@@ -14,11 +15,11 @@ interface UserWordsState {
   loadError: string | null
 
   loadForUser: (userId: string) => Promise<void>
-  /** Saves a new word, then adds it to the list. Throws if the save fails. */
-  add: (input: UserWordInput) => Promise<void>
+  /** Saves a new word in a set, then adds it to the list. Throws if the save fails. */
+  add: (setId: string, input: UserWordInput) => Promise<void>
   /** Saves changes to a word, then updates the list. Throws if the save fails. */
   update: (id: string, input: UserWordInput) => Promise<void>
-  /** Deletes a word and its progress. Throws if the delete fails. */
+  /** Deletes a word, its progress and its set entry. Throws if the delete fails. */
   remove: (id: string) => Promise<void>
   clear: () => void
 }
@@ -49,12 +50,15 @@ export const useUserWordsStore = create<UserWordsState>()((set, get) => ({
     }
   },
 
-  add: async (input) => {
+  add: async (setId, input) => {
     const { userId } = get()
     if (!userId) return
 
-    const word = await createUserWord(userId, input)
-    if (get().userId === userId) set({ words: [...get().words, word] })
+    const word = await createUserWord(userId, setId, input)
+    if (get().userId === userId) {
+      set({ words: [...get().words, word] })
+      useUserSetsStore.getState().attachWord(setId, word.id)
+    }
   },
 
   update: async (id, input) => {
@@ -74,6 +78,7 @@ export const useUserWordsStore = create<UserWordsState>()((set, get) => ({
     await deleteUserWord(userId, id)
     if (get().userId === userId) set({ words: get().words.filter((word) => word.id !== id) })
     useProgressStore.getState().forgetWord(id)
+    useUserSetsStore.getState().forgetWord(id)
   },
 
   clear: () => set(initialState),

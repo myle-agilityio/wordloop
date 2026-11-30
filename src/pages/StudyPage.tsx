@@ -1,14 +1,31 @@
+import { ArrowLeft } from 'lucide-react'
+import { useMemo } from 'react'
+import { Link, useParams } from 'react-router'
+
 import { Flashcard } from '@/components/flashcard/Flashcard'
 import { RatingButtons } from '@/components/flashcard/RatingButtons'
 import { AllCaughtUp } from '@/components/study/AllCaughtUp'
 import { SessionProgress } from '@/components/study/SessionProgress'
 import { SessionSummary } from '@/components/study/SessionSummary'
 import { Button, Kbd } from '@/components/ui'
+import { ROUTES } from '@/constants'
 import { useCanSpeak, useKeyboardShortcuts, useStudySession, useWords } from '@/hooks'
-import { speak } from '@/lib'
+import { speak, wordIdsOfSet } from '@/lib'
+import { useUserSetsStore } from '@/stores'
+import type { Word } from '@/types'
 
+/** Study session for one set. Only the words of that set are studied. */
 export function StudyPage() {
+  const { setId = '' } = useParams()
   const words = useWords()
+  const userSets = useUserSetsStore((state) => state.sets)
+  const setWords = useMemo(() => {
+    const byId = new Map(words.map((word) => [word.id, word]))
+    return wordIdsOfSet(setId, words, userSets)
+      .map((id) => byId.get(id))
+      .filter((word): word is Word => !!word)
+  }, [setId, words, userSets])
+
   const {
     current,
     index,
@@ -22,7 +39,7 @@ export function StudyPage() {
     flip,
     rate,
     again,
-  } = useStudySession(words)
+  } = useStudySession(setId, setWords)
   const canSpeak = useCanSpeak()
 
   const playWord = () => {
@@ -39,13 +56,36 @@ export function StudyPage() {
     ...(canSpeak ? { p: playWord, P: playWord } : {}),
   })
 
-  if (total === 0) return <AllCaughtUp />
+  const backToSet = (
+    <Link
+      to={`${ROUTES.sets}/${setId}`}
+      className="inline-flex w-fit items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+    >
+      <ArrowLeft className="size-4" aria-hidden />
+      Back to the set
+    </Link>
+  )
+
+  if (total === 0) {
+    return (
+      <div className="mx-auto flex max-w-xl flex-col gap-6">
+        {backToSet}
+        <AllCaughtUp />
+      </div>
+    )
+  }
   if (isComplete || !current) {
-    return <SessionSummary wordCount={wordCount} tally={tally} againCount={againCount} />
+    return (
+      <div className="mx-auto flex max-w-xl flex-col gap-6">
+        {backToSet}
+        <SessionSummary wordCount={wordCount} tally={tally} againCount={againCount} />
+      </div>
+    )
   }
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">
+      {backToSet}
       <SessionProgress done={index} total={total} />
 
       {/* Keyed by position: the same word can come back right away after Again. */}
