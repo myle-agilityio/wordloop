@@ -6,10 +6,7 @@ export type UserWordField = 'word' | 'ipa' | 'meaning' | 'examples'
 
 export type UserWordErrors = Partial<Record<UserWordField, string>>
 
-/**
- * Checks a normalized word. Empty when it can be saved.
- * `userWords` are the user's other words; `editingId` is the word being edited, if any.
- */
+/** Checks a normalized word; empty when it can be saved. `editingId` skips the word being edited. */
 export function validateUserWord(
   input: UserWordInput,
   userWords: Word[],
