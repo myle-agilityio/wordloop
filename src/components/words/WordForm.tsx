@@ -1,12 +1,16 @@
 import { useState, type SyntheticEvent } from 'react'
 
+import { CopyWordPicker } from '@/components/sets/CopyWordPicker'
 import { Button, Card, SelectField, TextField } from '@/components/ui'
 import { PART_OF_SPEECH_OPTIONS, USER_WORD_LIMITS } from '@/constants'
+import { useWords } from '@/hooks'
 import { normalizeUserWordInput, validateUserWord, type UserWordErrors } from '@/lib'
 import { useUserWordsStore } from '@/stores'
 import type { UserWordInput, Word } from '@/types'
 
 interface WordFormProps {
+  /** The set a new word goes into. Not needed when editing. */
+  setId?: string
   /** The user's word being edited. Leave out to add a new word. */
   word?: Word
   onDone: () => void
@@ -27,9 +31,9 @@ const toFormInput = (word?: Word): UserWordInput => {
   }
 }
 
-/** Form to add a word, or edit one of the user's own words. */
-export function WordForm({ word, onDone, onCancel }: WordFormProps) {
-  const userWords = useUserWordsStore((state) => state.words)
+/** Form to add a word to a set, or edit one of the user's own words. */
+export function WordForm({ setId, word, onDone, onCancel }: WordFormProps) {
+  const allWords = useWords()
   const addWord = useUserWordsStore((state) => state.add)
   const updateWord = useUserWordsStore((state) => state.update)
   const [input, setInput] = useState<UserWordInput>(() => toFormInput(word))
@@ -51,7 +55,7 @@ export function WordForm({ word, onDone, onCancel }: WordFormProps) {
   const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault()
     const normalized = normalizeUserWordInput(input)
-    const found = validateUserWord(normalized, userWords, word?.id)
+    const found = validateUserWord(normalized)
     setErrors(found)
     if (Object.keys(found).length > 0) return
 
@@ -59,7 +63,7 @@ export function WordForm({ word, onDone, onCancel }: WordFormProps) {
     setSaveError(null)
     try {
       if (word) await updateWord(word.id, normalized)
-      else await addWord(normalized)
+      else if (setId) await addWord(setId, normalized)
       onDone()
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : String(error))
@@ -71,6 +75,9 @@ export function WordForm({ word, onDone, onCancel }: WordFormProps) {
     <Card>
       <h2 className="text-lg font-semibold">{word ? 'Edit word' : 'Add a word'}</h2>
       <form onSubmit={handleSubmit} noValidate className="mt-4 grid gap-4 sm:grid-cols-2">
+        {!word && (
+          <CopyWordPicker words={allWords} onPick={(picked) => setInput(toFormInput(picked))} />
+        )}
         <TextField
           label="Word"
           value={input.word}

@@ -4,13 +4,14 @@ import {
   rowsToUserWordSets,
   type UserWordSetItemRow,
   type UserWordSetRow,
-  userWordSetItemToRow,
   userWordSetToRow,
 } from '@/lib'
 import type { UserWordSet, UserWordSetInput } from '@/types'
 
 const SETS_TABLE = 'user_word_sets'
 const ITEMS_TABLE = 'user_word_set_items'
+const WORDS_TABLE = 'user_words'
+const PROGRESS_TABLE = 'user_progress'
 const DUPLICATE_KEY = '23505'
 
 /** Loads the signed-in user's own sets and the words in them. Row-level security returns only their rows. */
@@ -52,33 +53,32 @@ export async function updateUserWordSet(
   if (error) throw userWordSetSaveError(error)
 }
 
-/** Deletes one of the user's sets. Its word entries are removed with it. */
-export async function deleteUserWordSet(id: string): Promise<void> {
+/**
+ * Deletes one of the user's sets together with its words, since a word can only live in a set.
+ * Progress and set entries go first, so a retry still finds the words.
+ */
+export async function deleteUserWordSet(
+  userId: string,
+  id: string,
+  wordIds: string[],
+): Promise<void> {
+  if (wordIds.length > 0) {
+    const progress = await neon
+      .from(PROGRESS_TABLE)
+      .delete()
+      .eq('user_id', userId)
+      .in('word_id', wordIds)
+    if (progress.error) throw new Error(`Could not delete the set: ${progress.error.message}`)
+
+    const items = await neon.from(ITEMS_TABLE).delete().eq('user_id', userId).in('word_id', wordIds)
+    if (items.error) throw new Error(`Could not delete the set: ${items.error.message}`)
+
+    const words = await neon.from(WORDS_TABLE).delete().in('id', wordIds)
+    if (words.error) throw new Error(`Could not delete the set: ${words.error.message}`)
+  }
+
   const { error } = await neon.from(SETS_TABLE).delete().eq('id', id)
   if (error) throw new Error(`Could not delete the set: ${error.message}`)
-}
-
-export async function addWordToSet(userId: string, setId: string, wordId: string): Promise<void> {
-  const row = userWordSetItemToRow(userId, setId, wordId)
-  const { error } = await neon.from(ITEMS_TABLE).insert(row)
-  if (error) {
-    if (error.code === DUPLICATE_KEY) throw new Error('That word is already in this set.')
-    throw new Error(`Could not add the word: ${error.message}`)
-  }
-}
-
-export async function removeWordFromSet(
-  userId: string,
-  setId: string,
-  wordId: string,
-): Promise<void> {
-  const { error } = await neon
-    .from(ITEMS_TABLE)
-    .delete()
-    .eq('user_id', userId)
-    .eq('set_id', setId)
-    .eq('word_id', wordId)
-  if (error) throw new Error(`Could not remove the word: ${error.message}`)
 }
 
 function userWordSetSaveError(error: { code?: string; message: string }): Error {

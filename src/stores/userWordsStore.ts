@@ -15,11 +15,11 @@ interface UserWordsState {
   loadError: string | null
 
   loadForUser: (userId: string) => Promise<void>
-  /** Saves a new word, then adds it to the list. Throws if the save fails. */
-  add: (input: UserWordInput) => Promise<void>
+  /** Saves a new word in a set, then adds it to the list. Throws if the save fails. */
+  add: (setId: string, input: UserWordInput) => Promise<void>
   /** Saves changes to a word, then updates the list. Throws if the save fails. */
   update: (id: string, input: UserWordInput) => Promise<void>
-  /** Deletes a word, its progress and its set entries. Throws if the delete fails. */
+  /** Deletes a word, its progress and its set entry. Throws if the delete fails. */
   remove: (id: string) => Promise<void>
   clear: () => void
 }
@@ -50,12 +50,15 @@ export const useUserWordsStore = create<UserWordsState>()((set, get) => ({
     }
   },
 
-  add: async (input) => {
+  add: async (setId, input) => {
     const { userId } = get()
     if (!userId) return
 
-    const word = await createUserWord(userId, input)
-    if (get().userId === userId) set({ words: [...get().words, word] })
+    const word = await createUserWord(userId, setId, input)
+    if (get().userId === userId) {
+      set({ words: [...get().words, word] })
+      useUserSetsStore.getState().attachWord(setId, word.id)
+    }
   },
 
   update: async (id, input) => {

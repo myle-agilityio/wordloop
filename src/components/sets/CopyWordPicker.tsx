@@ -1,4 +1,3 @@
-import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { Button, TextField } from '@/components/ui'
@@ -6,19 +5,16 @@ import type { Word } from '@/types'
 
 const MAX_RESULTS = 20
 
-interface AddWordPickerProps {
-  /** Every word the user can see, built-in and their own. */
+interface CopyWordPickerProps {
+  /** Every word the user can see: built-in words and the user's own words in any set. */
   words: Word[]
-  /** Ids already in the set, which are not offered again. */
-  existingIds: ReadonlySet<string>
-  onAdd: (wordId: string) => Promise<void>
+  /** Called with the chosen word, so its details can fill in a new word. */
+  onPick: (word: Word) => void
 }
 
-/** Searches the words not yet in a set and adds the ones picked. */
-export function AddWordPicker({ words, existingIds, onAdd }: AddWordPickerProps) {
+/** Finds an existing word to copy into a new word in this set. */
+export function CopyWordPicker({ words, onPick }: CopyWordPickerProps) {
   const [query, setQuery] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [pendingId, setPendingId] = useState<string | null>(null)
 
   const results = useMemo(() => {
     const search = query.trim().toLowerCase()
@@ -26,33 +22,20 @@ export function AddWordPicker({ words, existingIds, onAdd }: AddWordPickerProps)
     return words
       .filter(
         (word) =>
-          !existingIds.has(word.id) &&
-          (word.word.toLowerCase().includes(search) || word.meaning.toLowerCase().includes(search)),
+          word.word.toLowerCase().includes(search) || word.meaning.toLowerCase().includes(search),
       )
       .slice(0, MAX_RESULTS)
-  }, [words, existingIds, query])
-
-  const handleAdd = async (wordId: string) => {
-    setPendingId(wordId)
-    setError(null)
-    try {
-      await onAdd(wordId)
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught))
-    } finally {
-      setPendingId(null)
-    }
-  }
+  }, [words, query])
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 sm:col-span-2">
       <TextField
-        label="Find a word to add"
+        label="Copy from an existing word (optional)"
+        hint="Pick a word to fill in the form, then change anything you like."
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         placeholder="Type a word or meaning"
         autoComplete="off"
-        error={error ?? undefined}
       />
       {results.length > 0 && (
         <ul className="divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200 dark:divide-slate-800 dark:ring-slate-700">
@@ -69,12 +52,13 @@ export function AddWordPicker({ words, existingIds, onAdd }: AddWordPickerProps)
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={pendingId !== null}
-                onClick={() => handleAdd(word.id)}
-                aria-label={`Add ${word.word}`}
+                onClick={() => {
+                  onPick(word)
+                  setQuery('')
+                }}
+                aria-label={`Copy ${word.word}`}
               >
-                <Plus className="size-4" aria-hidden />
-                Add
+                Use
               </Button>
             </li>
           ))}

@@ -1,22 +1,16 @@
 import { create } from 'zustand'
 
-import {
-  addWordToSet,
-  createUserWordSet,
-  deleteUserWordSet,
-  fetchUserWordSets,
-  removeWordFromSet,
-  updateUserWordSet,
-} from '@/api'
+import { createUserWordSet, deleteUserWordSet, fetchUserWordSets, updateUserWordSet } from '@/api'
 import type { UserWordSet, UserWordSetInput } from '@/types'
 
-import type { LoadStatus } from './progressStore'
+import { useProgressStore, type LoadStatus } from './progressStore'
 import { useSettingsStore } from './settingsStore'
+import { useUserWordsStore } from './userWordsStore'
 
 interface UserSetsState {
   /** The user whose sets are loaded. */
   userId: string | null
-  /** The user's own sets, oldest first. */
+  /** The user's own sets, oldest first. Each word is in exactly one set. */
   sets: UserWordSet[]
   status: LoadStatus
   loadError: string | null
@@ -26,11 +20,11 @@ interface UserSetsState {
   create: (input: UserWordSetInput) => Promise<void>
   /** Renames a set or changes its description. Throws if the save fails. */
   update: (id: string, input: UserWordSetInput) => Promise<void>
-  /** Deletes a set and stops studying it. Throws if the delete fails. */
+  /** Deletes a set, its words and their progress, and stops studying it. Throws if the delete fails. */
   remove: (id: string) => Promise<void>
-  addWord: (setId: string, wordId: string) => Promise<void>
-  removeWord: (setId: string, wordId: string) => Promise<void>
-  /** Drops a deleted word from every set, locally. */
+  /** Records a word that was just saved in a set. Used after the word is created. */
+  attachWord: (setId: string, wordId: string) => void
+  /** Drops a deleted word from its set, locally. */
   forgetWord: (wordId: string) => void
   clear: () => void
 }
@@ -84,12 +78,18 @@ export const useUserSetsStore = create<UserSetsState>()((set, get) => ({
   },
 
   remove: async (id) => {
-    const { userId } = get()
+    const { userId, sets } = get()
     if (!userId) return
 
-    await deleteUserWordSet(id)
+    const wordIds = sets.find((existing) => existing.id === id)?.wordIds ?? []
+    await deleteUserWordSet(userId, id, wordIds)
     if (get().userId !== userId) return
+
     set({ sets: get().sets.filter((existing) => existing.id !== id) })
+    useUserWordsStore.setState((state) => ({
+      words: state.words.filter((word) => !wordIds.includes(word.id)),
+    }))
+    for (const wordId of wordIds) useProgressStore.getState().forgetWord(wordId)
 
     // A deleted set can't be studied, so stop studying it too.
     const settings = useSettingsStore.getState()
@@ -101,34 +101,13 @@ export const useUserSetsStore = create<UserSetsState>()((set, get) => ({
     }
   },
 
-  addWord: async (setId, wordId) => {
-    const { userId } = get()
-    if (!userId) return
-
-    await addWordToSet(userId, setId, wordId)
-    if (get().userId === userId) {
-      set({
-        sets: updateSet(get().sets, setId, (existing) => ({
-          ...existing,
-          wordIds: [...existing.wordIds, wordId],
-        })),
-      })
-    }
-  },
-
-  removeWord: async (setId, wordId) => {
-    const { userId } = get()
-    if (!userId) return
-
-    await removeWordFromSet(userId, setId, wordId)
-    if (get().userId === userId) {
-      set({
-        sets: updateSet(get().sets, setId, (existing) => ({
-          ...existing,
-          wordIds: existing.wordIds.filter((id) => id !== wordId),
-        })),
-      })
-    }
+  attachWord: (setId, wordId) => {
+    set({
+      sets: updateSet(get().sets, setId, (existing) => ({
+        ...existing,
+        wordIds: [...existing.wordIds, wordId],
+      })),
+    })
   },
 
   forgetWord: (wordId) => {

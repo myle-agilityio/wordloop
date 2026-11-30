@@ -1,11 +1,10 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 
-import { BuiltInSetRow } from '@/components/sets/BuiltInSetRow'
 import { SetForm } from '@/components/sets/SetForm'
-import { UserSetCard } from '@/components/sets/UserSetCard'
+import { SetRow } from '@/components/sets/SetRow'
 import { Button, Card } from '@/components/ui'
-import { BUILT_IN_SETS } from '@/constants'
+import { BUILT_IN_SETS, ROUTES } from '@/constants'
 import { useWords } from '@/hooks'
 import { wordIdsOfSet } from '@/lib'
 import { useProgressStore, useSettingsStore, useUserSetsStore } from '@/stores'
@@ -39,13 +38,19 @@ export function SetsPage() {
     }
   }
 
+  // Counts for one set: how many words it has and how many the user has learned.
+  const countsFor = (setId: string) => {
+    const ids = wordIdsOfSet(setId, words, userSets)
+    return { wordCount: ids.length, learnedCount: ids.filter((id) => progress[id]).length }
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <header>
         <h1 className="text-3xl font-bold tracking-tight">Word sets</h1>
         <p className="mt-1 text-slate-600 dark:text-slate-400">
-          New words come only from the sets you are studying. Reviews keep coming from every word
-          you have learned.
+          Each of your words belongs to one set. New words come only from the sets you are studying.
+          Reviews keep coming from every word you have learned.
         </p>
       </header>
 
@@ -61,21 +66,18 @@ export function SetsPage() {
         </h2>
         <Card className="overflow-hidden p-0">
           <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-            {BUILT_IN_SETS.map((set) => {
-              const setWordIds = wordIdsOfSet(set.id, words, userSets)
-              return (
-                <BuiltInSetRow
-                  key={set.id}
-                  name={set.name}
-                  description={set.description}
-                  wordCount={setWordIds.length}
-                  learnedCount={setWordIds.filter((id) => progress[id]).length}
-                  isActive={activeSetIds.includes(set.id)}
-                  disabled={isToggling}
-                  onToggle={() => toggleSet(set.id)}
-                />
-              )
-            })}
+            {BUILT_IN_SETS.map((set) => (
+              <SetRow
+                key={set.id}
+                to={`${ROUTES.sets}/${set.id}`}
+                name={set.name}
+                description={set.description}
+                {...countsFor(set.id)}
+                isActive={activeSetIds.includes(set.id)}
+                disabled={isToggling}
+                onToggle={() => toggleSet(set.id)}
+              />
+            ))}
           </ul>
         </Card>
       </section>
@@ -106,17 +108,24 @@ export function SetsPage() {
           </p>
         )}
 
-        {userSets.map((set) => (
-          <UserSetCard
-            key={set.id}
-            set={set}
-            words={words}
-            progress={progress}
-            isActive={activeSetIds.includes(set.id)}
-            disabled={isToggling}
-            onToggle={() => toggleSet(set.id)}
-          />
-        ))}
+        {userSets.length > 0 && (
+          <Card className="overflow-hidden p-0">
+            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              {userSets.map((set) => (
+                <SetRow
+                  key={set.id}
+                  to={`${ROUTES.sets}/${set.id}`}
+                  name={set.name}
+                  description={set.description}
+                  {...countsFor(set.id)}
+                  isActive={activeSetIds.includes(set.id)}
+                  disabled={isToggling}
+                  onToggle={() => toggleSet(set.id)}
+                />
+              ))}
+            </ul>
+          </Card>
+        )}
       </section>
     </div>
   )
